@@ -1,0 +1,225 @@
+{
+  "project_info": {
+    "project_name": "面向工业控制网络渗透测试的智能报告 Agent 演示",
+    "target_name": "某水处理厂工控测试环境",
+    "test_time": "2026-05-22",
+    "tester": "渗透与测试技术课程小组",
+    "scope": ["192.168.10.0/24", "控制网 Level 2", "现场设备 Level 1"],
+    "limitations": ["禁止真实下发控制指令", "禁止影响生产", "仅在授权测试环境验证"]
+  },
+  "assets": [
+    {
+      "asset_id": "A-001",
+      "ip": "192.168.10.10",
+      "hostname": "ENG-WS-01",
+      "asset_type": "工程师站",
+      "vendor": "Dell",
+      "model": "Precision",
+      "os": "Windows 10 LTSC",
+      "purdue_level": "Level 3",
+      "zone": "operations_zone",
+      "protocols": ["RDP", "SMB", "HTTP"],
+      "ports": [80, 445, 3389],
+      "business_criticality": "High",
+      "exposure": "Enterprise"
+    },
+    {
+      "asset_id": "A-002",
+      "ip": "192.168.10.20",
+      "hostname": "HMI-01",
+      "asset_type": "HMI",
+      "vendor": "Siemens",
+      "model": "WinCC Runtime",
+      "os": "Windows Server 2019",
+      "purdue_level": "Level 2",
+      "zone": "control_zone",
+      "protocols": ["HTTP", "S7comm"],
+      "ports": [80, 102],
+      "business_criticality": "Critical",
+      "exposure": "Internal"
+    },
+    {
+      "asset_id": "A-003",
+      "ip": "192.168.10.30",
+      "hostname": "SCADA-01",
+      "asset_type": "SCADA",
+      "vendor": "Wonderware",
+      "model": "InTouch",
+      "os": "Windows Server 2016",
+      "purdue_level": "Level 2",
+      "zone": "control_zone",
+      "protocols": ["OPC UA", "MSSQL"],
+      "ports": [4840, 1433],
+      "business_criticality": "Critical",
+      "exposure": "Internal"
+    },
+    {
+      "asset_id": "A-004",
+      "ip": "192.168.10.40",
+      "hostname": "PLC-01",
+      "asset_type": "PLC",
+      "vendor": "Siemens",
+      "model": "S7-1200",
+      "os": "Firmware 4.4",
+      "purdue_level": "Level 1",
+      "zone": "field_zone",
+      "protocols": ["S7comm", "Modbus/TCP"],
+      "ports": [102, 502],
+      "business_criticality": "Critical",
+      "exposure": "Isolated"
+    },
+    {
+      "asset_id": "A-005",
+      "ip": "192.168.10.1",
+      "hostname": "FW-OT-01",
+      "asset_type": "工业防火墙",
+      "vendor": "Hillstone",
+      "purdue_level": "Level 3.5",
+      "zone": "ot_dmz",
+      "protocols": ["HTTPS", "Syslog"],
+      "ports": [443, 514],
+      "business_criticality": "High",
+      "exposure": "DMZ"
+    }
+  ],
+  "topology": [
+    {
+      "source_asset_id": "A-001",
+      "target_asset_id": "A-002",
+      "relation": "remote_maintenance",
+      "protocol": "RDP"
+    },
+    {
+      "source_asset_id": "A-002",
+      "target_asset_id": "A-004",
+      "relation": "control_communication",
+      "protocol": "S7comm"
+    },
+    {
+      "source_asset_id": "A-003",
+      "target_asset_id": "A-004",
+      "relation": "data_collection",
+      "protocol": "OPC UA"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "F-001",
+      "title": "HMI 存在弱口令",
+      "description": "HMI Web 登录界面允许使用弱口令账号登录，账号具备查看报警和部分参数配置权限。",
+      "affected_assets": ["A-002"],
+      "severity": "High",
+      "cvss_score": 8.1,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:H/VA:H/SC:N/SI:H/SA:H",
+      "cve": [],
+      "cwe": ["CWE-521"],
+      "ports": [80],
+      "protocols": ["HTTP"],
+      "exploitability": "High",
+      "known_exploited": false,
+      "safety_impact": "Medium",
+      "production_impact": "High",
+      "patch_difficulty": "Low",
+      "evidence": [
+        {
+          "type": "text",
+          "summary": "使用测试授权账号和弱口令成功登录 HMI 管理界面。",
+          "path_or_hash": "evidence/F-001-login.txt"
+        }
+      ],
+      "recommendation": "启用强口令策略、账号锁定策略和最小权限授权，禁止共享账号。"
+    },
+    {
+      "finding_id": "F-002",
+      "title": "工程师站开放远程桌面且缺少访问限制",
+      "description": "工程师站 RDP 服务可从运维网段直接访问，缺少堡垒机审批和双因素认证。",
+      "affected_assets": ["A-001"],
+      "severity": "High",
+      "cvss_score": 7.8,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:H",
+      "cve": [],
+      "cwe": ["CWE-284"],
+      "ports": [3389],
+      "protocols": ["RDP"],
+      "exploitability": "High",
+      "known_exploited": false,
+      "safety_impact": "Medium",
+      "production_impact": "High",
+      "patch_difficulty": "Medium",
+      "evidence": [
+        {
+          "type": "log",
+          "summary": "扫描结果显示 3389/TCP 对运维网段开放。",
+          "path_or_hash": "evidence/F-002-rdp.log"
+        }
+      ],
+      "recommendation": "将远程维护接入收敛到堡垒机，启用 MFA、审批和会话审计。"
+    },
+    {
+      "finding_id": "F-003",
+      "title": "PLC 暴露 Modbus/TCP 服务且缺少指令级访问控制",
+      "description": "PLC 502/TCP 开放，测试中可读取寄存器信息。未执行写操作，未影响现场设备。",
+      "affected_assets": ["A-004"],
+      "severity": "Critical",
+      "cvss_score": 9.0,
+      "cvss_vector": "CVSS:4.0/AV:A/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:H/SC:N/SI:H/SA:H",
+      "cve": [],
+      "cwe": ["CWE-306"],
+      "ports": [502],
+      "protocols": ["Modbus/TCP"],
+      "exploitability": "High",
+      "known_exploited": false,
+      "safety_impact": "High",
+      "production_impact": "Critical",
+      "patch_difficulty": "High",
+      "evidence": [
+        {
+          "type": "command",
+          "summary": "授权测试中读取到部分保持寄存器地址，未进行写入。",
+          "path_or_hash": "evidence/F-003-modbus.txt"
+        }
+      ],
+      "recommendation": "通过工业防火墙配置协议白名单，限制访问源和功能码，监测异常读取频率。"
+    },
+    {
+      "finding_id": "F-004",
+      "title": "SCADA 服务器存在历史高危漏洞组件",
+      "description": "SCADA 服务器存在未升级的第三方组件，版本命中历史公开漏洞，可能导致未授权访问。",
+      "affected_assets": ["A-003"],
+      "severity": "High",
+      "cvss_score": 8.8,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:H/SA:H",
+      "cve": ["CVE-2021-26855"],
+      "cwe": ["CWE-918"],
+      "ports": [443, 4840],
+      "protocols": ["HTTPS", "OPC UA"],
+      "exploitability": "Medium",
+      "known_exploited": true,
+      "safety_impact": "Medium",
+      "production_impact": "High",
+      "patch_difficulty": "High",
+      "evidence": [
+        {
+          "type": "text",
+          "summary": "版本指纹与漏洞影响版本匹配，未进行破坏性验证。",
+          "path_or_hash": "evidence/F-004-version.txt"
+        }
+      ],
+      "recommendation": "在测试环境验证厂商补丁，部署前完成备份、兼容性测试和回退预案。"
+    }
+  ],
+  "attack_paths": [
+    {
+      "path_id": "P-001",
+      "steps": ["F-002", "F-001", "F-003"],
+      "entry_asset_id": "A-001",
+      "target_asset_id": "A-004",
+      "final_impact": "攻击者可能从工程师站远程接入出发，经 HMI 权限进入控制区，最终影响 PLC 通信和参数配置。"
+    }
+  ],
+  "report_options": {
+    "language": "zh-CN",
+    "include_llm_enhancement": false,
+    "mask_sensitive_data": true
+  }
+}
